@@ -7804,6 +7804,7 @@ a.anchor-link {
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterator</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -7816,7 +7817,7 @@ a.anchor-link {
 <span class="kn">from</span><span class="w"> </span><span class="nn">tensorflow.keras.applications.mobilenet_v2</span><span class="w"> </span><span class="kn">import</span> <span class="n">MobileNetV2</span><span class="p">,</span> <span class="n">preprocess_input</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">tensorflow.keras.preprocessing.image</span><span class="w"> </span><span class="kn">import</span> <span class="n">img_to_array</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">tensorflow.keras</span><span class="w"> </span><span class="kn">import</span> <span class="n">Model</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pyspark.sql.functions</span><span class="w"> </span><span class="kn">import</span> <span class="n">col</span><span class="p">,</span> <span class="n">pandas_udf</span><span class="p">,</span> <span class="n">PandasUDFType</span><span class="p">,</span> <span class="n">element_at</span><span class="p">,</span> <span class="n">split</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pyspark.sql.functions</span><span class="w"> </span><span class="kn">import</span> <span class="n">col</span><span class="p">,</span> <span class="n">pandas_udf</span><span class="p">,</span> <span class="n">element_at</span><span class="p">,</span> <span class="n">split</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pyspark.sql</span><span class="w"> </span><span class="kn">import</span> <span class="n">SparkSession</span>
 </pre></div>
 </div>
@@ -8719,7 +8720,7 @@ ________________________________________________________________________________
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=bd7210d9-ef31-490d-a19f-0bc8b18e1827">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=bd7210d9-ef31-490d-a19f-0bc8b18e1827">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8737,11 +8738,11 @@ ________________________________________________________________________________
     <span class="n">preds</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">imgInput</span><span class="p">)</span>
     <span class="c1"># For some layers, output features will be multi-dimensional tensors.</span>
     <span class="c1"># We flatten the feature tensors to vectors for easier storage in Spark DataFrames.</span>
-    <span class="n">output</span> <span class="o">=</span> <span class="p">[</span><span class="n">p</span><span class="o">.</span><span class="n">flatten</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">preds</span><span class="p">]</span>
+    <span class="n">output</span> <span class="o">=</span> <span class="p">[</span><span class="n">p</span><span class="o">.</span><span class="n">flatten</span><span class="p">()</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">preds</span><span class="p">]</span>
     <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">output</span><span class="p">)</span>
 
-<span class="nd">@pandas_udf</span><span class="p">(</span><span class="s1">'array&lt;float&gt;'</span><span class="p">,</span> <span class="n">PandasUDFType</span><span class="o">.</span><span class="n">SCALAR_ITER</span><span class="p">)</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">featurize_UDF</span><span class="p">(</span><span class="n">imgSeriesIter</span><span class="p">):</span>
+<span class="nd">@pandas_udf</span><span class="p">(</span><span class="s1">'array&lt;float&gt;'</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">featurize_UDF</span><span class="p">(</span><span class="n">imgSeriesIter</span><span class="p">:</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">'''</span>
 <span class="sd">    This method is a Scalar Iterator Pandas UDF wrapping our featurization function.</span>
 <span class="sd">    The decorator specifies that this returns a Spark DataFrame column of type ArrayType(FloatType).</span>
@@ -8755,20 +8756,6 @@ ________________________________________________________________________________
     <span class="k">for</span> <span class="n">imgSeries</span> <span class="ow">in</span> <span class="n">imgSeriesIter</span><span class="p">:</span>
         <span class="k">yield</span> <span class="n">featurizeSeries</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">imgSeries</span><span class="p">)</span>
 </pre></div>
-</div>
-</div>
-</div>
-</div>
-<div class="jp-Cell-outputWrapper">
-<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
-</div>
-<div class="jp-OutputArea jp-Cell-outputArea">
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
-<pre>D:\Apps\Python\Python39\lib\site-packages\pyspark\sql\pandas\functions.py:407: UserWarning: In Python 3.6+ and Spark 3.0+, it is preferred to specify type hints for pandas UDF instead of specifying pandas UDF type which will be deprecated in the future releases. See SPARK-28264 for more details.
-  warnings.warn(
-</pre>
 </div>
 </div>
 </div>
@@ -8794,7 +8781,7 @@ ________________________________________________________________________________
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [24]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [23]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="n">pathResult</span><span class="p">)</span>
@@ -8821,7 +8808,7 @@ ________________________________________________________________________________
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [25]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [24]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">featuresDf</span><span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="s1">'overwrite'</span><span class="p">)</span><span class="o">.</span><span class="n">parquet</span><span class="p">(</span><span class="n">pathResult</span><span class="p">)</span>
@@ -8839,8 +8826,8 @@ ________________________________________________________________________________
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
 <pre>
 <span class="ansi-red-intense-fg ansi-bold">---------------------------------------------------------------------------</span>
-<span class="ansi-red-intense-fg ansi-bold">PythonException</span>                           Traceback (most recent call last)
-Cell <span class="ansi-green-intense-fg ansi-bold">In[25], line 1</span>
+<span class="ansi-red-intense-fg ansi-bold">Py4JJavaError</span>                             Traceback (most recent call last)
+Cell <span class="ansi-green-intense-fg ansi-bold">In[24], line 1</span>
 <span class="ansi-green-intense-fg ansi-bold">----&gt; 1</span> <span class="ansi-yellow-bg">featuresDf</span><span class="ansi-yellow-bg" style="color: rgb(98,98,98)">.</span><span class="ansi-yellow-bg">write</span><span class="ansi-yellow-bg" style="color: rgb(98,98,98)">.</span><span class="ansi-yellow-bg">mode</span><span class="ansi-yellow-bg">(</span><span class="ansi-yellow-bg" style="color: rgb(175,0,0)">'</span><span class="ansi-yellow-bg" style="color: rgb(175,0,0)">overwrite</span><span class="ansi-yellow-bg" style="color: rgb(175,0,0)">'</span><span class="ansi-yellow-bg">)</span><span class="ansi-yellow-bg" style="color: rgb(98,98,98)">.</span><span class="ansi-yellow-bg">parquet</span><span class="ansi-yellow-bg">(</span><span class="ansi-yellow-bg">pathResult</span><span class="ansi-yellow-bg">)</span>
 
 File <span class="ansi-green-intense-fg ansi-bold">D:\Apps\Python\Python39\lib\site-packages\pyspark\sql\readwriter.py:1721</span>, in <span class="ansi-cyan-fg">DataFrameWriter.parquet</span><span class="ansi-blue-intense-fg ansi-bold">(self, path, mode, partitionBy, compression)</span>
@@ -8859,32 +8846,92 @@ File <span class="ansi-green-intense-fg ansi-bold">D:\Apps\Python\Python39\lib\s
 <span class="ansi-green-fg">   1365</span> <span class="ansi-bold" style="color: rgb(0,135,0)">for</span> temp_arg <span class="ansi-bold" style="color: rgb(175,0,255)">in</span> temp_args:
 <span class="ansi-green-fg">   1366</span>     <span class="ansi-bold" style="color: rgb(0,135,0)">if</span> <span style="color: rgb(0,135,0)">hasattr</span>(temp_arg, <span style="color: rgb(175,0,0)">"</span><span style="color: rgb(175,0,0)">_detach</span><span style="color: rgb(175,0,0)">"</span>):
 
-File <span class="ansi-green-intense-fg ansi-bold">D:\Apps\Python\Python39\lib\site-packages\pyspark\errors\exceptions\captured.py:185</span>, in <span class="ansi-cyan-fg">capture_sql_exception.&lt;locals&gt;.deco</span><span class="ansi-blue-intense-fg ansi-bold">(*a, **kw)</span>
-<span class="ansi-green-fg">    181</span> converted <span style="color: rgb(98,98,98)">=</span> convert_exception(e<span style="color: rgb(98,98,98)">.</span>java_exception)
-<span class="ansi-green-fg">    182</span> <span class="ansi-bold" style="color: rgb(0,135,0)">if</span> <span class="ansi-bold" style="color: rgb(175,0,255)">not</span> <span style="color: rgb(0,135,0)">isinstance</span>(converted, UnknownException):
-<span class="ansi-green-fg">    183</span>     <span style="color: rgb(95,135,135)"># Hide where the exception came from that shows a non-Pythonic</span>
-<span class="ansi-green-fg">    184</span>     <span style="color: rgb(95,135,135)"># JVM exception message.</span>
-<span class="ansi-green-intense-fg ansi-bold">--&gt; 185</span>     <span class="ansi-bold" style="color: rgb(0,135,0)">raise</span> converted <span class="ansi-bold" style="color: rgb(0,135,0)">from</span><span style="color: rgb(188,188,188)"> </span><span class="ansi-bold" style="color: rgb(0,135,0)">None</span>
-<span class="ansi-green-fg">    186</span> <span class="ansi-bold" style="color: rgb(0,135,0)">else</span>:
-<span class="ansi-green-fg">    187</span>     <span class="ansi-bold" style="color: rgb(0,135,0)">raise</span>
+File <span class="ansi-green-intense-fg ansi-bold">D:\Apps\Python\Python39\lib\site-packages\pyspark\errors\exceptions\captured.py:179</span>, in <span class="ansi-cyan-fg">capture_sql_exception.&lt;locals&gt;.deco</span><span class="ansi-blue-intense-fg ansi-bold">(*a, **kw)</span>
+<span class="ansi-green-fg">    177</span> <span class="ansi-bold" style="color: rgb(0,135,0)">def</span><span style="color: rgb(188,188,188)"> </span><span style="color: rgb(0,0,255)">deco</span>(<span style="color: rgb(98,98,98)">*</span>a: Any, <span style="color: rgb(98,98,98)">*</span><span style="color: rgb(98,98,98)">*</span>kw: Any) <span style="color: rgb(98,98,98)">-</span><span style="color: rgb(98,98,98)">&gt;</span> Any:
+<span class="ansi-green-fg">    178</span>     <span class="ansi-bold" style="color: rgb(0,135,0)">try</span>:
+<span class="ansi-green-intense-fg ansi-bold">--&gt; 179</span>         <span class="ansi-bold" style="color: rgb(0,135,0)">return</span> f(<span style="color: rgb(98,98,98)">*</span>a, <span style="color: rgb(98,98,98)">*</span><span style="color: rgb(98,98,98)">*</span>kw)
+<span class="ansi-green-fg">    180</span>     <span class="ansi-bold" style="color: rgb(0,135,0)">except</span> Py4JJavaError <span class="ansi-bold" style="color: rgb(0,135,0)">as</span> e:
+<span class="ansi-green-fg">    181</span>         converted <span style="color: rgb(98,98,98)">=</span> convert_exception(e<span style="color: rgb(98,98,98)">.</span>java_exception)
 
-<span class="ansi-red-intense-fg ansi-bold">PythonException</span>: 
-  An exception was thrown from the Python worker. Please see the stack trace below.
-Traceback (most recent call last):
-  File "D:\Apps\Python\Python39\lib\site-packages\pandas\core\series.py", line 4936, in apply
-    return SeriesApply(
-  File "D:\Apps\Python\Python39\lib\site-packages\pandas\core\apply.py", line 1422, in apply
-    return self.apply_standard()
-  File "D:\Apps\Python\Python39\lib\site-packages\pandas\core\apply.py", line 1502, in apply_standard
-    mapped = obj._map_values(
-  File "D:\Apps\Python\Python39\lib\site-packages\pandas\core\base.py", line 925, in _map_values
-    return algorithms.map_array(arr, mapper, na_action=na_action, convert=convert)
-  File "D:\Apps\Python\Python39\lib\site-packages\pandas\core\algorithms.py", line 1743, in map_array
-    return lib.map_infer(values, mapper, convert=convert)
-  File "pandas/_libs/lib.pyx", line 2999, in pandas._libs.lib.map_infer
-  File "D:\Apps\Python\Python39\Lib\site-packages\pyspark\python\lib\pyspark.zip\pyspark\sql\pandas\types.py", line 814, in convert_array
-    assert isinstance(value, Iterable)
-AssertionError
+File <span class="ansi-green-intense-fg ansi-bold">D:\Apps\Python\Python39\lib\site-packages\py4j\protocol.py:327</span>, in <span class="ansi-cyan-fg">get_return_value</span><span class="ansi-blue-intense-fg ansi-bold">(answer, gateway_client, target_id, name)</span>
+<span class="ansi-green-fg">    325</span> value <span style="color: rgb(98,98,98)">=</span> OUTPUT_CONVERTER[<span style="color: rgb(0,135,0)">type</span>](answer[<span style="color: rgb(98,98,98)">2</span>:], gateway_client)
+<span class="ansi-green-fg">    326</span> <span class="ansi-bold" style="color: rgb(0,135,0)">if</span> answer[<span style="color: rgb(98,98,98)">1</span>] <span style="color: rgb(98,98,98)">==</span> REFERENCE_TYPE:
+<span class="ansi-green-intense-fg ansi-bold">--&gt; 327</span>     <span class="ansi-bold" style="color: rgb(0,135,0)">raise</span> Py4JJavaError(
+<span class="ansi-green-fg">    328</span>         <span style="color: rgb(175,0,0)">"</span><span style="color: rgb(175,0,0)">An error occurred while calling </span><span class="ansi-bold" style="color: rgb(175,95,135)">{0}</span><span class="ansi-bold" style="color: rgb(175,95,135)">{1}</span><span class="ansi-bold" style="color: rgb(175,95,135)">{2}</span><span style="color: rgb(175,0,0)">.</span><span class="ansi-bold" style="color: rgb(175,95,0)">\n</span><span style="color: rgb(175,0,0)">"</span><span style="color: rgb(98,98,98)">.</span>
+<span class="ansi-green-fg">    329</span>         <span style="color: rgb(0,135,0)">format</span>(target_id, <span style="color: rgb(175,0,0)">"</span><span style="color: rgb(175,0,0)">.</span><span style="color: rgb(175,0,0)">"</span>, name), value)
+<span class="ansi-green-fg">    330</span> <span class="ansi-bold" style="color: rgb(0,135,0)">else</span>:
+<span class="ansi-green-fg">    331</span>     <span class="ansi-bold" style="color: rgb(0,135,0)">raise</span> Py4JError(
+<span class="ansi-green-fg">    332</span>         <span style="color: rgb(175,0,0)">"</span><span style="color: rgb(175,0,0)">An error occurred while calling </span><span class="ansi-bold" style="color: rgb(175,95,135)">{0}</span><span class="ansi-bold" style="color: rgb(175,95,135)">{1}</span><span class="ansi-bold" style="color: rgb(175,95,135)">{2}</span><span style="color: rgb(175,0,0)">. Trace:</span><span class="ansi-bold" style="color: rgb(175,95,0)">\n</span><span class="ansi-bold" style="color: rgb(175,95,135)">{3}</span><span class="ansi-bold" style="color: rgb(175,95,0)">\n</span><span style="color: rgb(175,0,0)">"</span><span style="color: rgb(98,98,98)">.</span>
+<span class="ansi-green-fg">    333</span>         <span style="color: rgb(0,135,0)">format</span>(target_id, <span style="color: rgb(175,0,0)">"</span><span style="color: rgb(175,0,0)">.</span><span style="color: rgb(175,0,0)">"</span>, name, value))
+
+<span class="ansi-red-intense-fg ansi-bold">Py4JJavaError</span>: An error occurred while calling o91.parquet.
+: java.lang.UnsatisfiedLinkError: 'boolean org.apache.hadoop.io.nativeio.NativeIO$Windows.access0(java.lang.String, int)'
+	at org.apache.hadoop.io.nativeio.NativeIO$Windows.access0(Native Method)
+	at org.apache.hadoop.io.nativeio.NativeIO$Windows.access(NativeIO.java:793)
+	at org.apache.hadoop.fs.FileUtil.canRead(FileUtil.java:1249)
+	at org.apache.hadoop.fs.FileUtil.list(FileUtil.java:1454)
+	at org.apache.hadoop.fs.RawLocalFileSystem.listStatus(RawLocalFileSystem.java:601)
+	at org.apache.hadoop.fs.FileSystem.listStatus(FileSystem.java:1972)
+	at org.apache.hadoop.fs.FileSystem.listStatus(FileSystem.java:2014)
+	at org.apache.hadoop.fs.ChecksumFileSystem.listStatus(ChecksumFileSystem.java:761)
+	at org.apache.hadoop.fs.FileSystem.listStatus(FileSystem.java:1972)
+	at org.apache.hadoop.fs.FileSystem.listStatus(FileSystem.java:2014)
+	at org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter.getAllCommittedTaskPaths(FileOutputCommitter.java:334)
+	at org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter.commitJobInternal(FileOutputCommitter.java:404)
+	at org.apache.hadoop.mapreduce.lib.output.FileOutputCommitter.commitJob(FileOutputCommitter.java:377)
+	at org.apache.parquet.hadoop.ParquetOutputCommitter.commitJob(ParquetOutputCommitter.java:48)
+	at org.apache.spark.internal.io.HadoopMapReduceCommitProtocol.commitJob(HadoopMapReduceCommitProtocol.scala:192)
+	at org.apache.spark.sql.execution.datasources.FileFormatWriter$.$anonfun$writeAndCommit$3(FileFormatWriter.scala:275)
+	at scala.runtime.java8.JFunction0$mcV$sp.apply(JFunction0$mcV$sp.java:23)
+	at org.apache.spark.util.Utils$.timeTakenMs(Utils.scala:552)
+	at org.apache.spark.sql.execution.datasources.FileFormatWriter$.writeAndCommit(FileFormatWriter.scala:275)
+	at org.apache.spark.sql.execution.datasources.FileFormatWriter$.executeWrite(FileFormatWriter.scala:304)
+	at org.apache.spark.sql.execution.datasources.FileFormatWriter$.write(FileFormatWriter.scala:190)
+	at org.apache.spark.sql.execution.datasources.InsertIntoHadoopFsRelationCommand.run(InsertIntoHadoopFsRelationCommand.scala:190)
+	at org.apache.spark.sql.execution.command.DataWritingCommandExec.sideEffectResult$lzycompute(commands.scala:113)
+	at org.apache.spark.sql.execution.command.DataWritingCommandExec.sideEffectResult(commands.scala:111)
+	at org.apache.spark.sql.execution.command.DataWritingCommandExec.executeCollect(commands.scala:125)
+	at org.apache.spark.sql.execution.adaptive.AdaptiveSparkPlanExec.$anonfun$executeCollect$1(AdaptiveSparkPlanExec.scala:392)
+	at org.apache.spark.sql.execution.adaptive.AdaptiveSparkPlanExec.withFinalPlanUpdate(AdaptiveSparkPlanExec.scala:420)
+	at org.apache.spark.sql.execution.adaptive.AdaptiveSparkPlanExec.executeCollect(AdaptiveSparkPlanExec.scala:392)
+	at org.apache.spark.sql.execution.QueryExecution$$anonfun$eagerlyExecuteCommands$1.$anonfun$applyOrElse$1(QueryExecution.scala:107)
+	at org.apache.spark.sql.execution.SQLExecution$.$anonfun$withNewExecutionId$6(SQLExecution.scala:125)
+	at org.apache.spark.sql.execution.SQLExecution$.withSQLConfPropagated(SQLExecution.scala:201)
+	at org.apache.spark.sql.execution.SQLExecution$.$anonfun$withNewExecutionId$1(SQLExecution.scala:108)
+	at org.apache.spark.sql.SparkSession.withActive(SparkSession.scala:900)
+	at org.apache.spark.sql.execution.SQLExecution$.withNewExecutionId(SQLExecution.scala:66)
+	at org.apache.spark.sql.execution.QueryExecution$$anonfun$eagerlyExecuteCommands$1.applyOrElse(QueryExecution.scala:107)
+	at org.apache.spark.sql.execution.QueryExecution$$anonfun$eagerlyExecuteCommands$1.applyOrElse(QueryExecution.scala:98)
+	at org.apache.spark.sql.catalyst.trees.TreeNode.$anonfun$transformDownWithPruning$1(TreeNode.scala:461)
+	at org.apache.spark.sql.catalyst.trees.CurrentOrigin$.withOrigin(origin.scala:76)
+	at org.apache.spark.sql.catalyst.trees.TreeNode.transformDownWithPruning(TreeNode.scala:461)
+	at org.apache.spark.sql.catalyst.plans.logical.LogicalPlan.org$apache$spark$sql$catalyst$plans$logical$AnalysisHelper$$super$transformDownWithPruning(LogicalPlan.scala:32)
+	at org.apache.spark.sql.catalyst.plans.logical.AnalysisHelper.transformDownWithPruning(AnalysisHelper.scala:267)
+	at org.apache.spark.sql.catalyst.plans.logical.AnalysisHelper.transformDownWithPruning$(AnalysisHelper.scala:263)
+	at org.apache.spark.sql.catalyst.plans.logical.LogicalPlan.transformDownWithPruning(LogicalPlan.scala:32)
+	at org.apache.spark.sql.catalyst.plans.logical.LogicalPlan.transformDownWithPruning(LogicalPlan.scala:32)
+	at org.apache.spark.sql.catalyst.trees.TreeNode.transformDown(TreeNode.scala:437)
+	at org.apache.spark.sql.execution.QueryExecution.eagerlyExecuteCommands(QueryExecution.scala:98)
+	at org.apache.spark.sql.execution.QueryExecution.commandExecuted$lzycompute(QueryExecution.scala:85)
+	at org.apache.spark.sql.execution.QueryExecution.commandExecuted(QueryExecution.scala:83)
+	at org.apache.spark.sql.execution.QueryExecution.assertCommandExecuted(QueryExecution.scala:142)
+	at org.apache.spark.sql.DataFrameWriter.runCommand(DataFrameWriter.scala:869)
+	at org.apache.spark.sql.DataFrameWriter.saveToV1Source(DataFrameWriter.scala:391)
+	at org.apache.spark.sql.DataFrameWriter.saveInternal(DataFrameWriter.scala:364)
+	at org.apache.spark.sql.DataFrameWriter.save(DataFrameWriter.scala:243)
+	at org.apache.spark.sql.DataFrameWriter.parquet(DataFrameWriter.scala:802)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at py4j.reflection.MethodInvoker.invoke(MethodInvoker.java:244)
+	at py4j.reflection.ReflectionEngine.invoke(ReflectionEngine.java:374)
+	at py4j.Gateway.invoke(Gateway.java:282)
+	at py4j.commands.AbstractCommand.invokeMethod(AbstractCommand.java:132)
+	at py4j.commands.CallCommand.execute(CallCommand.java:79)
+	at py4j.ClientServerConnection.waitForCommands(ClientServerConnection.java:182)
+	at py4j.ClientServerConnection.run(ClientServerConnection.java:106)
+	at java.base/java.lang.Thread.run(Thread.java:840)
 </pre>
 </div>
 </div>
